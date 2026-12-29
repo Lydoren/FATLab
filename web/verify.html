@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>FAT Lab · 离线核对交付包</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#18334a;background:#f1f5f8;margin:0}
+header,main,footer{max-width:1110px;margin:auto;padding:0 26px}
+header,.title,.tools,.badges,button,.result,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.title,.tools,.result{justify-content:space-between}
+header{padding-block:24px 18px}
+header b{font-size:20px;letter-spacing:-.6px}
+svg{vertical-align:middle}
+header span,small,footer{font-size:13px;color:#506a7e}
+h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:17px}
+.panel{border-radius:16px;border:1px solid #d9e3ea;background:white;overflow:hidden}
+h1+p{color:#5b7386;margin-top:4px}
+.title{padding:23px 26px}
+.pick{display:grid;gap:15px;grid-template-columns:1fr 1fr;padding:0 26px 23px}
+.pick button{display:block;text-align:left;border:1px dashed #97afc0;padding:18px 20px;min-width:0;border-radius:12px;background:#f8fbfc}
+.pick button.focus{background:#eaf8f4;border-color:#16937d}
+.pick button.bad{background:#fff4ed;border-color:#b15f30}
+.pick b,.pick small,.result b{display:block;overflow-wrap:anywhere}
+.pick b{font-size:15px;margin-block:5px}
+.pick small{font-weight:400}
+.pick span{display:block;color:#00786d;font-size:12px}
+button,input{font:inherit;color:inherit;border:1px solid #d4e0e8;background:white;border-radius:7px;padding:7px 13px}
+button{font-weight:550;cursor:pointer;justify-content:center}
+button:hover,.pick button:hover{background:#dbefe9}
+button:disabled{cursor:default;opacity:.6}
+button:focus-visible,input:focus-visible{outline:3px solid #5bcebc;outline-offset:2px}
+button.primary{background:#007b70;color:white;border-color:#007b70}
+[hidden]{display:none!important}
+#intro,.result{padding:15px 26px;color:#d6e4ee;background:#15374b}
+.result b{font-size:17px;color:white}.result span,#intro{font-size:13px}
+.result em{font-size:13px;color:#78e8c7;font-style:normal}
+.result.failed{background:#953726;white-space:pre-wrap;overflow-wrap:anywhere}
+.tools{padding:14px 20px}
+.badges{gap:3px}.badges button{font-size:13px;border:none;color:#50687b;padding:6px 11px}
+.badges button[aria-pressed=true]{color:#006355;background:#daf3ed}
+#filter{max-width:100%;font-size:13px}
+.line{display:grid;grid-template-columns:75px minmax(0,1fr) 105px 108px 105px;gap:12px;padding:12px 25px;align-items:center;border-top:1px solid #e2e9ef}
+.line div{min-width:0;overflow-wrap:anywhere}
+.line:not(.label)>span{text-align:right;font:13px Consolas,monospace}
+.line small{display:block;font-size:12px;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+.line.label{background:#f3f7fa;color:#536d7f;font-size:12px;padding-block:8px}
+.line.label span{text-align:right}
+.line i{font:12px "Microsoft YaHei UI",sans-serif;background:#edf2f6;color:#4e6278;border-radius:6px;padding:4px 8px;justify-self:start}
+.line i.c0,.line i.c4{background:#dbf3ea;color:#106d58}
+.line i.c1{background:#fff0d2;color:#895617}.line i.c2{background:#ffebe7;color:#ab3a23}
+#blank{padding:32px;text-align:center;color:#607283}
+footer{padding-block:17px 32px}
+@media(max-width:740px){
+ header,main,footer{padding-inline:12px}.title,.tools,.result,#intro{padding:15px}
+ .pick{grid-template-columns:1fr;padding:0 13px 15px;gap:9px}
+ .pick button{padding:12px 14px}h1{font-size:22px}
+ .line{grid-template-columns:65px minmax(0,1fr) 84px;gap:5px;padding:12px}
+ .line>span:last-child,.line>span:nth-last-child(3){display:none}
+ .line>span:nth-last-child(2){grid-column:3}
+ header{padding-block:14px}header span{font-size:12px}
+}
+</style></head>
+<body>
+<header><b><svg width="30" height="30" viewBox="0 0 42 44" aria-hidden="true"><path d="m3 28 18 10 18-10v6L21 44 3 34Z" fill="#18344b"/><path d="m3 18 18 10 18-10v6L21 34 3 24Z" fill="#04a58e"/><path d="M3 12 21 2l18 10-18 10Z" fill="#02766e"/><path d="M21 2v10l-9 5-9-5Z" fill="#39cfad"/></svg> FAT Lab</b><span>本机离线处理　·　不上传文件</span></header>
+<main><section class="panel">
+<div class="title"><div><h1>交付包核对</h1><p>选择一份 ZIP 核对完整性，或加入旧版逐项对比。</p></div>
+<div class="controls"><button type="button" id="clear">清空</button><button id="report" class="primary" disabled>保存核对记录</button></div></div>
+<div class="pick">
+<button id="latest" type="button"></button><input hidden type="file" id="zipA" accept=".zip">
+<button id="earlier" type="button"></button><input hidden type="file" id="zipB" accept=".zip">
+</div>
+<div id="intro">使用 FAT Lab「整理打包」生成的 ZIP，可直接拖入。请保留原 ZIP，无需解压。</div>
+<div id="summary" role="status" class="result" hidden></div>
+<div id="details" hidden><div class="tools"><div id="tabs" class="badges"></div><input type="search" placeholder="搜索路径或 CRC32" aria-label="筛选结果" id="filter"></div>
+<div class="line label"><div>核对结果</div><div>文件与包内路径</div><span>旧版大小</span><span>本次大小</span><span>CRC32</span></div>
+<div id="results"></div></div>
+</section>
+</main>
+<footer>核对范围包括附件路径、字节数、CRC32 与离线索引。两个版本按清单原路径配对并逐字节比较，改名或移动将显示为旧版缺项和本次新增。未打开任何附件。CRC32 用于发现意外改动，无法证明文件来源。</footer>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),bytes=s=>new TextEncoder().encode(s).length;
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/[\u202a-\u202e\u2066-\u2069]/g,'�');
+/* @include zip.js */
+/* @include parcel.js */
+const packs=[null,null],seq=[0,0],types=['新增','有改动','仅旧版','相同','通过'];
+const sizes=n=>n===undefined?'—':n.toLocaleString('en-US')+' B';
+let group=-1,rows=[];
+function box(i){
+ const el=$(i?'earlier':'latest'),p=packs[i];
+ el.className=p?.error?'bad':p&&!p.wait?'focus':'';
+ el.innerHTML='<span>'+(i?'旧版交付包　·　可选':'本次交付包')+'</span><b>'+esc(p?.name||'选择或拖入 ZIP')+'</b><small>'+esc(!p?(i?'对比新增、缺失及内容变化':'核对文件清单、索引与全部附件'):p.wait?'正在本机读取…':p.error?'未通过核对，请重新选择':'核对通过　'+p.manifest.files.length+' 个文件　'+sizes(p.manifest.bytes))+'</small>';
+}
+function render(){
+ box(0);box(1);
+ const [a,b]=packs,s=$('summary');
+ $('intro').hidden=!!(a||b);s.hidden=!a&&!b;$('details').hidden=true;$('report').disabled=true;
+ $('filter').value='';rows=[];group=-1;s.className='result';$('results').replaceChildren();
+ const bad=packs.filter(p=>p?.error);
+ if(bad.length){s.classList.add('failed');s.textContent=bad.map(p=>p.name+'　'+p.error).join('\n');return}
+ if(a?.wait||b?.wait){s.textContent='正在读取和核对，请稍候。';return}
+ if(!a){s.textContent='请选择本次交付包。';return}
+ const keys=new Set([...a.map.keys(),...(b?.map.keys()||[])]);
+ for(const key of keys){
+  const fresh=a.map.get(key),old=b?.map.get(key);
+  let kind=!b?4:!fresh?2:!old?0:3,offset=-1;
+  if(fresh&&old){
+   const x=fresh.data,y=old.data;let j=0;
+   while(j<x.length&&j<y.length&&x[j]===y[j])j++;
+   if(j<x.length||j<y.length){kind=1;offset=j}
+  }
+  rows.push({key,kind,offset,fresh,old,record:fresh||old});
+ }
+ rows.sort((x,y)=>x.kind-y.kind||x.key.localeCompare(y.key,'zh-CN'));
+ const diff=rows.filter(r=>r.kind<3).length;
+ s.innerHTML='<div><b>'+esc(a.manifest.title)+'</b><span>'+esc(b?'与「'+b.manifest.title+'」对比':'共核对 '+rows.length+' 个文件')+'</span></div><em>'+(!b?'完整性核对通过':'两包均通过核对　·　'+diff+' 个路径有变化')+'</em>';
+ $('details').hidden=false;$('report').disabled=false;draw();
+}
+function draw(){
+ const q=$('filter').value.trim().toLowerCase();
+ const tabs=[-1,...(packs[1]?[0,1,2,3]:[])];
+ $('tabs').innerHTML=tabs.map(i=>'<button data-i="'+i+'" aria-pressed="'+(i===group)+'">'+(i<0?'全部':types[i])+' '+rows.filter(r=>i===-1||i===r.kind).length+'</button>').join('');
+ $('results').innerHTML=rows.filter(r=>(group<0||group===r.kind)&&[r.key,r.record.packed,r.record.crc32,r.old?.crc32||''].some(s=>s.toLowerCase().includes(q))).map(r=>
+  '<div class="line"><i class="c'+r.kind+'">'+types[r.kind]+'</i><div><b>'+esc(r.record.packed.split('/').at(-1))+'</b><small>'+esc(r.record.packed)+'</small>'+(r.offset<0?'':'<small>首个不同字节偏移　'+r.offset+'</small>')+'</div><span>'+sizes(r.old?.bytes)+'</span><span>'+sizes(r.fresh?.bytes)+'</span><span>'+r.record.crc32+'</span></div>').join('')||'<div id="blank">没有匹配结果</div>';
+}
+$('tabs').onclick=e=>{if(e.target.matches('button')){group=+e.target.dataset.i;draw()}};
+$('filter').oninput=draw;
+async function inspect(i,f){
+ if(!f)return;
+ const my=++seq[i];
+ packs[i]={name:f.name,wait:true};render();
+ try{
+  if(f.size>72*1048576)throw Error('请选择 72 MiB 以内的 FAT Lab 交付包。');
+  const r=await checkParcel(new Uint8Array(await f.arrayBuffer()));
+  if(my!==seq[i])return;
+  if(!r.ok)throw Error(r.issues.slice(0,10).join('\n'));
+  const contents=new Map(r.members.filter(m=>!m.dir).map(m=>[m.path,m.a]));
+  packs[i]={name:f.name,manifest:r.manifest,map:new Map(r.manifest.files.map(m=>[m.path,{...m,data:contents.get(m.packed)}]))};
+ }catch(e){if(my!==seq[i])return;packs[i]={name:f.name,error:e.message||'读取失败'}}
+ render();
+}
+for(const i of [0,1]){
+ const b=$(i?'earlier':'latest'),f=$(i?'zipB':'zipA');
+ b.onclick=()=>f.click();f.onchange=()=>{inspect(i,f.files[0]);f.value=''};
+ b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();inspect(i,e.dataTransfer.files[0])};
+}
+document.ondragover=document.ondrop=e=>e.preventDefault();
+$('clear').onclick=()=>{for(const i of [0,1]){seq[i]++;packs[i]=null}render()};
+$('report').onclick=()=>{
+ const lines=['FAT Lab  交付包核对记录','本次　'+packs[0].name,'旧版　'+(packs[1]?.name||'未提供'),'所选包的索引、清单及附件均通过核对。','CRC32 不能证明文件来源。','','结果\t原路径\t旧版字节\t本次字节\t旧版 CRC32\t本次 CRC32\t首个不同字节偏移'];
+ for(const r of rows)lines.push([types[r.kind],r.key,r.old?.bytes??'-',r.fresh?.bytes??'-',r.old?.crc32??'-',r.fresh?.crc32??'-',r.offset<0?'-':r.offset].join('\t'));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));a.download='交付包核对记录.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+render();
+</script></body></html>

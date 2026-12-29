@@ -1,0 +1,31 @@
+# Local build and offline HTML bundles
+.build/
+.vs/
+*.exe
+*.obj
+*.pdb
+/studio.html
+/verify.html
+/compare.html
+__pycache__/
+*.py[cod]
+
+# Local disk images, drafts, history and exports
+vdisk.*
+项目磁盘/
+*.vfs
+*.fupd
+*.zip
+
+# Local documents and editor settings
+.work/
+*.doc
+*.docx
+*.pdf
+*.tex
+.env
+.env.*
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
